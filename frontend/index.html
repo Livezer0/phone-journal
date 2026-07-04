@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>phone-journal</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>phone-journal<span class="cursor">▊</span></h1>
+  <div id="conn" class="conn">connecting…</div>
+</header>
+
+<section id="stats" class="stats">
+  <div class="stat"><span class="label">trades</span><span id="stat-trades" class="value">–</span></div>
+  <div class="stat"><span class="label">net pnl</span><span id="stat-pnl" class="value">–</span></div>
+  <div class="stat"><span class="label">win rate</span><span id="stat-wr" class="value">–</span></div>
+  <div class="stat"><span class="label">last trade</span><span id="stat-last" class="value">–</span></div>
+</section>
+
+<main>
+  <table id="trades">
+    <thead>
+      <tr>
+        <th>closed</th><th>symbol</th><th>dir</th><th>vol</th>
+        <th>entry → exit</th><th>pnl</th><th>charts</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div id="empty" class="empty" hidden>no trades journaled yet — waiting for deals…</div>
+</main>
+
+<div id="modal" class="modal" hidden>
+  <img id="modal-img" alt="trade chart">
+</div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
