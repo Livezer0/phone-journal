@@ -4,9 +4,13 @@
   const $ = (id) => document.getElementById(id);
 
   const modal = $("modal");
-  modal.addEventListener("click", () => (modal.hidden = true));
+  const modalImg = $("modal-img");
+  modal.addEventListener("click", () => {
+    modal.hidden = true;
+    modalImg.removeAttribute("src");
+  });
   function showChart(src) {
-    $("modal-img").src = src;
+    modalImg.src = src;
     modal.hidden = false;
   }
 
@@ -17,13 +21,55 @@
       month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
     });
   }
-  function fmtPrice(v) {
-    return v == null ? "?" : Number(v).toString();
+  const fmtPrice = (v) => (v == null ? "?" : String(v));
+  const el = (tag, cls, html) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  };
+
+  function card(ev) {
+    const c = el("div", "card");
+
+    const top = el("div", "card-top");
+    top.appendChild(el("span", "card-sym", ev.symbol ?? "?"));
+    top.appendChild(el("span", "dir " + (ev.direction === "sell" ? "sell" : "buy"), ev.direction ?? "?"));
+    top.appendChild(el("span", "dim", fmtTime(ev.exit_time)));
+    const pnlCls = (ev.profit ?? 0) >= 0 ? "pos" : "neg";
+    top.appendChild(el("span", "card-pnl pnl " + pnlCls, ev.profit == null ? "?" : ev.profit.toFixed(2)));
+    c.appendChild(top);
+
+    const meta = el("div", "card-meta");
+    meta.appendChild(el("span", null, `vol <b>${ev.volume ?? "?"}</b>`));
+    meta.appendChild(el("span", null, `entry <b>${fmtPrice(ev.entry_price)}</b> → exit <b>${fmtPrice(ev.exit_price)}</b>`));
+    if (ev.stop_loss != null || ev.take_profit != null) {
+      meta.appendChild(el("span", null, `SL <b>${fmtPrice(ev.stop_loss)}</b> · TP <b>${fmtPrice(ev.take_profit)}</b>`));
+    }
+    c.appendChild(meta);
+
+    const thumbs = el("div", "thumbs");
+    let hasChart = false;
+    for (const tf of ["m5", "m15"]) {
+      const rel = ev.charts && ev.charts[tf];
+      if (!rel) continue;
+      hasChart = true;
+      const src = base + "/" + rel.replace(/^\//, "");
+      const img = el("img", "thumb");
+      img.src = src;
+      img.alt = tf.toUpperCase();
+      img.loading = "lazy";
+      img.addEventListener("click", () => showChart(src));
+      thumbs.appendChild(img);
+    }
+    if (!hasChart) thumbs.appendChild(el("span", "nochart", "no chart"));
+    c.appendChild(thumbs);
+    return c;
   }
 
   function render(events) {
-    const rows = $("rows");
-    rows.innerHTML = "";
+    const cards = $("cards");
+    cards.innerHTML = "";
     $("empty").hidden = events.length > 0;
 
     let pnl = 0, wins = 0, counted = 0;
@@ -33,33 +79,8 @@
         counted++;
         if (ev.profit > 0) wins++;
       }
-      const tr = document.createElement("tr");
-
-      const charts = [];
-      for (const tf of ["m5", "m15"]) {
-        const rel = ev.charts && ev.charts[tf];
-        if (rel) {
-          const src = base + "/" + rel.replace(/^\//, "");
-          charts.push(
-            `<img class="thumb" src="${src}" title="${tf.toUpperCase()}" data-src="${src}" alt="${tf}">`
-          );
-        }
-      }
-      const dirCls = ev.direction === "sell" ? "sell" : "buy";
-      const pnlCls = (ev.profit ?? 0) >= 0 ? "pos" : "neg";
-      tr.innerHTML =
-        `<td class="dim">${fmtTime(ev.exit_time)}</td>` +
-        `<td>${ev.symbol ?? "?"}</td>` +
-        `<td><span class="dir ${dirCls}">${ev.direction ?? "?"}</span></td>` +
-        `<td>${ev.volume ?? "?"}</td>` +
-        `<td class="dim">${fmtPrice(ev.entry_price)} → ${fmtPrice(ev.exit_price)}</td>` +
-        `<td class="pnl ${pnlCls}">${ev.profit == null ? "?" : ev.profit.toFixed(2)}</td>` +
-        `<td>${charts.join("") || '<span class="nochart">no chart</span>'}</td>`;
-      rows.appendChild(tr);
+      cards.appendChild(card(ev));
     }
-    rows.querySelectorAll(".thumb").forEach((img) =>
-      img.addEventListener("click", () => showChart(img.dataset.src))
-    );
 
     $("stat-trades").textContent = String(events.length);
     const pnlEl = $("stat-pnl");
@@ -76,10 +97,8 @@
         fetch(base + "/api/events?limit=300"),
         fetch(base + "/health"),
       ]);
-      const events = await evRes.json();
-      const health = await hRes.json();
-      render(events);
-      const b = health.bridge;
+      render(await evRes.json());
+      const b = (await hRes.json()).bridge;
       if (b === "disabled") {
         conn.textContent = "bridge disabled (no credentials)";
         conn.className = "conn err";

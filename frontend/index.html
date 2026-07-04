@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>phone-journal</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -20,15 +20,7 @@
 </section>
 
 <main>
-  <table id="trades">
-    <thead>
-      <tr>
-        <th>closed</th><th>symbol</th><th>dir</th><th>vol</th>
-        <th>entry → exit</th><th>pnl</th><th>charts</th>
-      </tr>
-    </thead>
-    <tbody id="rows"></tbody>
-  </table>
+  <div id="cards" class="cards"></div>
   <div id="empty" class="empty" hidden>no trades journaled yet — waiting for deals…</div>
 </main>
 
